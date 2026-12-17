@@ -113,8 +113,42 @@ function pickInit(B,sd,s){return B.map((t,i)=>Math.floor(mul(sd^s^Math.imul(i+1,
 function pickRepl(B,sd,ti,used,cnt){const free=B[ti].v.map((_,i)=>i).filter(i=>!used.includes(i));if(!free.length)return used[used.length-1];return free[Math.floor(mul(sd^Math.imul(ti+1,0x9E3779B1)^Math.imul(cnt+1,0x85ebca6b))()*free.length)]}
 function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
 function b64d(s){return decodeURIComponent(escape(atob(s)))}
-function mkCode(o){const b=b64e(JSON.stringify(o));return 'PMZ3.'+b+'.'+fnv(SALT+b).toString(36)}
-function rdCode(c){c=(c||'').trim();const m=c.match(/^PMZ3\.([A-Za-z0-9+/=]+)\.([0-9a-z]+)$/);if(!m)return null;let o;try{o=JSON.parse(b64d(m[1]))}catch(e){return null}o._ok=fnv(SALT+m[1]).toString(36)===m[2];return o}
+/* --- короткий код: лише цілі числа, тому результат однаковий у всіх браузерах --- */
+const CH='абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ’«»—–…№“”ыэёъЫЭЁЪ',A64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const PRIME='інша вкладка або програма вихід з повноекранного режиму перезавантаження або закриття сторінки тривога тест, питання задача кейс normal exits Зі спонсором зустріч щотижня: стан проєкту, строки, бюджет і рішення. З командою проєкту коротка нарада щодня або чат у Telegram. Замовнику надсилаю звіт електронною поштою раз на тиждень. Дякую за пропозицію, але зараз ми не можемо її виконати, бо цього немає у змісті проєкту та бюджеті. Запит на зміну розгляне спонсор, рішення ухвалює керівник проєкту. Ризик: затримка постачання обладнання — домовитися про запасного постачальника. Ризик: нестача коштів — створити резерв. Ризик: працівники не хочуть навчатися — пояснити користь. Робота не на критичному шляху, має резерв часу, тому тривалість проєкту не зміниться. Треба скорочувати роботи критичного шляху. Проєкт доцільний, тому що чиста приведена вартість більша за нуль, індекс прибутковості більший за одиницю. Проєкт відстає від графіка і перевитрачає кошти, потрібно переглянути план, витрати та повідомити стейкхолдерів. ["Іваненко Олена Петрівна","УП-51мп",1218794606,1078,1797580860,2287,0,[[0,[2,0,1],22],[2,1,30],[2,1,23],[3,0,25],[1,3,31],[2,3,21],[3,2,23],[0,1,37],[1,0,23],[1,[1,2,0],24],[2,0,28],[3,1,33],[0,2,26],[1,0,29],[2,3,35]],[[6,[12,0,3,15],1,"",410],[3,[1250,0.96,1.04,20,0],0,"",389]],[0,[[0,1,2,3,0],[1,2],"","",""],[],900],[],[],0]';
+function toB(s){const o=[];for(const c of s.split('')){const i=CH.indexOf(c),n=c.charCodeAt(0);if(n>1&&n<128)o.push(n);else if(i>=0)o.push(128+i);else o.push(1,(n>>12)+2,(n>>6&63)+2,(n&63)+2)}return o}
+function frB(b){let s='';for(let i=0;i<b.length;i++){const n=b[i];if(n===1){s+=String.fromCharCode(b[i+1]-2<<12|b[i+2]-2<<6|b[i+3]-2);i+=3}else s+=n<128?String.fromCharCode(n):(CH[n-128]||'')}return s}
+function model(){const N=6,T=[],C=[],h=[0,0,0,0,0,0],ix=[0,0,0,0,0,0];let hist=[],c0=1;for(let i=0;i<N;i++){T.push(new Uint16Array(65536).fill(32768));C.push(new Uint8Array(65536))}
+ const W=[1,3,9,27,70,160],Q=[0,4,7,10,14,18,23,29,36,44,53,63,74,86,99,113];
+ const seth=()=>{let x=0;for(let i=0;i<N;i++){h[i]=x;x=(Math.imul(x+(hist[i]||0)+1,0x2F0B4C47)+i+1)>>>0}};seth();
+ return{p(){let a=0,b=0;for(let i=0;i<N;i++){const k=ix[i]=(Math.imul(h[i]^Math.imul(c0,0x9E3779B1),0x5BD1E995)>>>16),q=T[i][k],d=Math.abs(q-32768)>>11,w=W[i]*Q[C[i][k]]*(1+d);a+=q*w;b+=w}return b?Math.max(64,Math.min(65472,Math.floor(a/b))):32768},
+ u(y){for(let i=0;i<N;i++){const k=ix[i],n=C[i][k],t=T[i];t[k]+=Math.trunc(((y?65535:0)-t[k])/(n+1.5>7?7:n+1.5));if(n<15)C[i][k]=n+1}
+  c0=c0*2+y;if(c0>255){hist.unshift(c0&255);if(hist.length>6)hist.pop();c0=1;seth()}}}}
+function prime(){const m=model();for(const b of toB(PRIME))for(let i=7;i>=0;i--){m.p();m.u(b>>i&1)}return m}
+function pack(s){const m=prime(),B=toB(s).concat(0);let lo=0,hi=0xFFFFFFFF;const o=[];
+ for(const b of B)for(let i=7;i>=0;i--){const y=b>>i&1,r=hi-lo,x=lo+Math.floor(r/65536)*m.p()+Math.floor((r%65536)*m.p()/65536);if(y)hi=x;else lo=x+1;m.u(y);while(Math.floor(lo/16777216)===Math.floor(hi/16777216)){o.push(Math.floor(hi/16777216));lo=(lo%16777216)*256;hi=(hi%16777216)*256+255}}
+ o.push(Math.floor(lo/16777216)+1&255);if(o[o.length-1]===0){o.pop();o.push(Math.floor(lo/16777216),255,255)}
+ let t='',v=0,n=0;for(const b of o){v=v<<8|b;n+=8;while(n>=6){n-=6;t+=A64[v>>n&63]}v&=(1<<n)-1}if(n)t+=A64[v<<(6-n)&63];return t}
+function unpack(t){const d=[];let v=0,n=0;for(const c of t){v=v<<6|A64.indexOf(c);n+=6;if(n>=8){n-=8;d.push(v>>n&255);v&=(1<<n)-1}}
+ const m=prime(),B=[];let lo=0,hi=0xFFFFFFFF,x=0,k=0;const nx=()=>k<d.length?d[k++]:(k++,0);for(let i=0;i<4;i++)x=x*256+nx();
+ while(B.length<60000&&k<d.length+64){let b=0;for(let i=7;i>=0;i--){const r=hi-lo,z=lo+Math.floor(r/65536)*m.p()+Math.floor((r%65536)*m.p()/65536),y=x<=z?1:0;if(y)hi=z;else lo=z+1;m.u(y);b=b*2+y;while(Math.floor(lo/16777216)===Math.floor(hi/16777216)){lo=(lo%16777216)*256;hi=(hi%16777216)*256+255;x=(x%16777216)*256+nx()}}if(!b)return frB(B);B.push(b)}return null}
+const mkOld=o=>{const b=b64e(JSON.stringify(o));return 'PMZ3.'+b+'.'+fnv(SALT+b).toString(36)};
+const sc=x=>x==null?null:Math.round(x/1000),ms=x=>x==null?undefined:x*1000;
+function shrink(o){let c=sc(o.t0);const rel=x=>{const a=sc(x.st),b=sc(x.ts);if(a==null)return [0,0];const r=[a-c,b==null?-1:b-a];c=b==null?a:b;return r},z=sc(o.t0),at=x=>sc(x)-z,rp=r=>r.map(x=>[x.f,x.t,x.r,at(x.at)]);
+ const tl=(a,k)=>{while(a.length>k&&!a[a.length-1])a.pop();return a};
+ const q=x=>{const [g,d]=rel(x);return x.st==null?[x.vid]:tl([x.vid,x.a??null,d,g,rp(x.rep)].map(v=>Array.isArray(v)&&!v.length?0:v),3)};
+ const e=x=>{const [g,d]=rel(x),a=x.a||{f:{}},f=[];if(x.st==null)return [x.vid];for(const k in a.f)f[k]=a.f[k];return tl([x.vid,Array.from(f,v=>v??null),a.d??null,a.j||'',d,g,rp(x.rep)].map((v,i)=>i===6&&!v.length?0:v),5)};
+ const Q=o.q.map(q),E=o.o.map(e),b=o.b,[g,d]=rel(b),a=b.a||{};
+ return JSON.stringify([o.n,o.g,o.sd,o.nc,z,sc(o.t1)-z,o.fin,Q,E,b.st==null?[b.rs]:[b.rs,Array.from(a.g||[],v=>v??null),Array.from(a.r||[],v=>v??null),a.ta||'',a.tb2||'',a.tc||'',d,g,b.hist.map(x=>[at(x.at),x.r,x.rs])],o.ex.map(x=>[at(x.at),x.r,x.w]),o.pz.map(x=>[at(x.s),at(x.e),x.w]),o.ps||0])}
+function expand(s){const [n,g,sd,nc,z,t1,fin,Q,E,B,X,P,ps]=JSON.parse(s);let c=z;const at=x=>(x+z)*1000,tm=(g,d)=>{const st=c+(g||0);c=d<0?st:st+d;return {st:st*1000,ts:d<0?undefined:c*1000}},rp=r=>(r||[]).map(x=>({f:x[0],t:x[1],r:x[2],at:at(x[3])}));
+ const q=Q.map((x,i)=>x.length<2?{tp:i,vid:x[0],rep:[],a:null}:{tp:i,vid:x[0],rep:rp(x[4]),a:x[1],...tm(x[3],x[2])});
+ const o=E.map((x,i)=>{if(x.length<2)return {tp:i,vid:x[0],rep:[],a:{f:{},d:null,j:''}};const f={};x[1].forEach((v,k)=>{if(v!=null)f[k]=v});return {tp:i,vid:x[0],rep:rp(x[6]),a:{f,d:x[2],j:x[3]},...tm(x[5],x[4])}});
+ const b=B.length<2?{rs:B[0],a:{},hist:[]}:{rs:B[0],a:{g:B[1],r:B[2],ta:B[3],tb2:B[4],tc:B[5]},hist:B[8].map(x=>({at:at(x[0]),r:x[1],rs:x[2]})),...tm(B[7],B[6])};
+ return {v:1,n,g,sd,nc,t0:ms(z),t1:at(t1),fin,q,o,b,ex:X.map(x=>({at:at(x[0]),r:x[1],w:x[2]})),pz:P.map(x=>({s:at(x[0]),e:at(x[1]),w:x[2]})),ps}}
+/* зміст роботи без огляду на порядок полів і частки секунди: для самоперевірки перед видачею коду */
+function canon(x,k){if(x==null||x===''||(k==='ps'&&!x))return;if(typeof x==='number')return ['st','ts','at','s','e','t0','t1'].includes(k)?sc(x):x;if(typeof x!=='object')return x;if(Array.isArray(x))return x.length?Array.from(x,v=>canon(v)??null):undefined;const r={};let n=0;Object.keys(x).sort().forEach(i=>{const v=canon(x[i],i);if(v!==undefined){r[i]=v;n++}});return n?r:undefined}
+function mkCode(o){try{const s=shrink(o),b=pack(s);if(JSON.stringify(canon(expand(unpack(b))))===JSON.stringify(canon(o)))return 'PMZ4.'+b+'.'+fnv(SALT+b).toString(36)}catch(e){}return mkOld(o)}
+function rdCode(c){c=(c||'').trim();const m=c.match(/^PMZ([34])\.([A-Za-z0-9+/=]+)\.([0-9a-z]+)$/);if(!m)return null;const ok=fnv(SALT+m[2]).toString(36)===m[3];let o;try{if(m[1]==='4'){if(!ok)return null;o=expand(unpack(m[2]))}else o=JSON.parse(b64d(m[2]))}catch(e){return null}o._ok=ok;return o}
 const nf=(x,d=2)=>Number(x).toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
 const n0=x=>Number(x).toLocaleString('uk-UA',{maximumFractionDigits:2});
 const pickCase=(sd,rs)=>perm(CB.length,sd^0x5EED17)[rs%CB.length];
@@ -234,7 +268,7 @@ function renderFin(){
  <p><b>Надішліть код результату особисто викладачу в Telegram.</b></p>
  <ol><li>Натисніть <b>«Завантажити код файлом»</b> — збережеться файл <code>${esc(fn)}</code>.</li>
  <li>У Telegram відкрийте чат із викладачем, натисніть скріпку, оберіть «Файл» і надішліть цей файл. Нічого в ньому не змінюйте.</li></ol>
- <p class="small muted">Файлом надійніше: довгий код Telegram розбиває на кілька повідомлень, і він псується. Якщо файл не вдається надіслати, скопіюйте код кнопкою і надішліть текстом.</p>
+ <p class="small muted">Якщо файл не вдається надіслати, скопіюйте код кнопкою і надішліть одним повідомленням.</p>
  <div class="row"><button class="btn acc" id="dl">Завантажити код файлом</button><button class="btn" id="cp">Скопіювати код</button><span class="small muted" id="cpm"></span></div>
  <div class="code" id="code" style="max-height:140px;overflow:auto">${S.code}</div>
  <p class="small muted">Робота вже здана, тому перехід у Telegram не фіксується. Не закривайте цю сторінку, доки не надішлете код. ${esc(S.n)}, ${esc(S.g)} · завершено о ${fmtT(S.t1)}</p>`;
